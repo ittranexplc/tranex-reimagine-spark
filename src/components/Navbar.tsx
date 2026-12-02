@@ -61,14 +61,12 @@ const Navbar = () => {
                 {link.label}
               </Link>
             ))}
-            <a
-              href="https://edge.tranex-ng.com/selfcare/shipmentrackpage.aspx"
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              to="/request-pickup"
               className="bg-secondary text-secondary-foreground px-5 py-2 rounded-lg text-sm font-semibold hover:bg-orange-dark transition-colors"
             >
-              Track Shipment
-            </a>
+              Request Pickup
+            </Link>
           </div>
 
           {/* Mobile toggle */}
@@ -107,14 +105,13 @@ const Navbar = () => {
                     {link.label}
                   </Link>
                 ))}
-                <a
-                  href="https://edge.tranex-ng.com/selfcare/shipmentrackpage.aspx"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  to="/request-pickup"
+                  onClick={() => setOpen(false)}
                   className="bg-secondary text-secondary-foreground px-5 py-2.5 rounded-lg text-sm font-semibold text-center hover:bg-orange-dark transition-colors"
                 >
-                  Track Shipment
-                </a>
+                  Request Pickup
+                </Link>
               </div>
             </motion.div>
           )}
