@@ -125,20 +125,20 @@ const Index = () => {
               From express delivery to international freight, we move your world with speed, security, and precision since 1984.
             </p>
             <div className="flex flex-wrap gap-4">
+              <Link
+                to="/request-pickup"
+                className="bg-secondary text-secondary-foreground px-8 py-3.5 rounded-lg font-semibold hover:bg-orange-dark transition-colors"
+              >
+                Request Pickup
+              </Link>
               <a
                 href="https://edge.tranex-ng.com/selfcare/shipmentrackpage.aspx"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-secondary text-secondary-foreground px-8 py-3.5 rounded-lg font-semibold hover:bg-orange-dark transition-colors"
+                className="border border-primary-foreground/30 text-primary-foreground px-8 py-3.5 rounded-lg font-semibold hover:bg-primary-foreground/10 transition-colors"
               >
                 Track Shipment
               </a>
-              <Link
-                to="/about"
-                className="border border-primary-foreground/30 text-primary-foreground px-8 py-3.5 rounded-lg font-semibold hover:bg-primary-foreground/10 transition-colors"
-              >
-                About Tranex
-              </Link>
             </div>
           </motion.div>
         </div>
