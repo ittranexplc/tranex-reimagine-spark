@@ -181,7 +181,18 @@ export const pickupFormDefaults: PickupFormValues = {
 
 export const PICKUP_FORM_NAME = "pickup-request";
 export const PICKUP_HONEYPOT_FIELD = "bot-field";
-export const PICKUP_EMAIL_SUBJECT = "New pickup request (%{submissionId})";
+export const PICKUP_EMAIL_SUBJECT_PREFIX = "New Pickup Request";
+const PICKUP_EMAIL_SUBJECT_MAX_LENGTH = 80;
+
+export const buildPickupEmailSubject = (senderName: string) => {
+  const name = senderName
+    .replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const subject = name === "" ? PICKUP_EMAIL_SUBJECT_PREFIX : `${PICKUP_EMAIL_SUBJECT_PREFIX} from ${name}`;
+  return Array.from(subject).slice(0, PICKUP_EMAIL_SUBJECT_MAX_LENGTH).join("").trimEnd();
+};
+
 const SUBMIT_TIMEOUT_MS = 15000;
 
 export const pickupPayloadFields = [
@@ -262,8 +273,8 @@ export const toPickupRequestPayload = (values: PickupFormValues): PickupRequestP
 export const submitPickupRequest = async (payload: PickupRequestPayload): Promise<void> => {
   const body = new URLSearchParams();
   body.append("form-name", PICKUP_FORM_NAME);
+  body.append("subject", buildPickupEmailSubject(payload.senderName));
   body.append(PICKUP_HONEYPOT_FIELD, "");
-  body.append("subject", PICKUP_EMAIL_SUBJECT);
   pickupPayloadFields.forEach((field) => body.append(field, payload[field]));
 
   const controller = new AbortController();
