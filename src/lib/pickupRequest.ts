@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { format, isMatch } from "date-fns";
-import { nigerianStates, type NigerianState } from "@/data/nigerianStates";
+import { nigerianStates } from "@/data/nigerianStates";
 
 export const itemTypes = ["documents", "parcel", "fragile", "bulky-freight", "other"] as const;
 export type ItemType = (typeof itemTypes)[number];
@@ -179,106 +179,107 @@ export const pickupFormDefaults: PickupFormValues = {
   consent: false,
 };
 
-export type PickupDestination =
-  | { type: "nigeria"; address: string; city: string; state: NigerianState }
-  | { type: "international"; address: string; city: string; country: string };
+export const PICKUP_FORM_NAME = "pickup-request";
+export const PICKUP_HONEYPOT_FIELD = "bot-field";
+export const PICKUP_EMAIL_SUBJECT = "New pickup request (%{submissionId})";
+const SUBMIT_TIMEOUT_MS = 15000;
 
-export type PickupRequestPayload = {
-  sender: {
-    fullName: string;
-    phone: string;
-    email: string;
-    address: string;
-    city: string;
-    state: NigerianState;
-    landmark: string | null;
-  };
-  receiver: {
-    fullName: string;
-    phone: string;
-    email: string | null;
-    destination: PickupDestination;
-  };
-  shipment: {
-    itemType: ItemType;
-    packageCount: number;
-    weightKg: number;
-    dimensionsCm: { length: number | null; width: number | null; height: number | null } | null;
-    declaredValueNgn: number | null;
-    description: string;
-  };
-  schedule: {
-    preferredDate: string;
-    preferredTime: PickupTime;
-    specialInstructions: string | null;
-  };
-  consent: true;
-};
+export const pickupPayloadFields = [
+  "senderName",
+  "senderPhone",
+  "email",
+  "senderAddress",
+  "senderCity",
+  "senderState",
+  "senderLandmark",
+  "receiverName",
+  "receiverPhone",
+  "receiverEmail",
+  "destinationType",
+  "receiverAddress",
+  "receiverCity",
+  "receiverState",
+  "receiverCountry",
+  "itemType",
+  "packageCount",
+  "weightKg",
+  "packageLength",
+  "packageWidth",
+  "packageHeight",
+  "declaredValue",
+  "description",
+  "pickupDate",
+  "pickupTime",
+  "instructions",
+  "consent",
+] as const;
 
-const orNull = (value: string) => (value === "" ? null : value);
-const numberOrNull = (value: string) => (value === "" ? null : parseNumber(value));
+export type PickupPayloadField = (typeof pickupPayloadFields)[number];
+export type PickupRequestPayload = Record<PickupPayloadField, string>;
+
+const numberText = (value: string) => (value === "" ? "" : String(parseNumber(value)));
 const toInternationalNigerianPhone = (value: string) => {
   const digits = stripPhone(value);
   return digits.startsWith("0") ? `+234${digits.slice(1)}` : digits;
 };
 
 export const toPickupRequestPayload = (values: PickupFormValues): PickupRequestPayload => {
-  const dimensions = {
-    length: numberOrNull(values.lengthCm),
-    width: numberOrNull(values.widthCm),
-    height: numberOrNull(values.heightCm),
-  };
-  const hasDimensions = Object.values(dimensions).some((value) => value !== null);
   const isDomestic = values.destination === "nigeria";
 
   return {
-    sender: {
-      fullName: values.senderName,
-      phone: toInternationalNigerianPhone(values.senderPhone),
-      email: values.senderEmail,
-      address: values.pickupAddress,
-      city: values.pickupCity,
-      state: values.pickupState as NigerianState,
-      landmark: orNull(values.pickupLandmark),
-    },
-    receiver: {
-      fullName: values.receiverName,
-      phone: isDomestic
-        ? toInternationalNigerianPhone(values.receiverPhone)
-        : values.receiverPhone.replace(/[\s\-().]/g, ""),
-      email: orNull(values.receiverEmail),
-      destination: isDomestic
-        ? {
-            type: "nigeria",
-            address: values.domesticAddress,
-            city: values.domesticCity,
-            state: values.domesticState as NigerianState,
-          }
-        : {
-            type: "international",
-            address: values.internationalAddress,
-            city: values.internationalCity,
-            country: values.internationalCountry,
-          },
-    },
-    shipment: {
-      itemType: values.itemType as ItemType,
-      packageCount: Number(values.packageCount),
-      weightKg: parseNumber(values.weightKg),
-      dimensionsCm: hasDimensions ? dimensions : null,
-      declaredValueNgn: numberOrNull(values.declaredValue),
-      description: values.description,
-    },
-    schedule: {
-      preferredDate: values.pickupDate,
-      preferredTime: values.pickupTime as PickupTime,
-      specialInstructions: orNull(values.specialInstructions),
-    },
-    consent: true,
+    senderName: values.senderName,
+    senderPhone: toInternationalNigerianPhone(values.senderPhone),
+    email: values.senderEmail,
+    senderAddress: values.pickupAddress,
+    senderCity: values.pickupCity,
+    senderState: values.pickupState,
+    senderLandmark: values.pickupLandmark,
+    receiverName: values.receiverName,
+    receiverPhone: isDomestic
+      ? toInternationalNigerianPhone(values.receiverPhone)
+      : values.receiverPhone.replace(/[\s\-().]/g, ""),
+    receiverEmail: values.receiverEmail,
+    destinationType: destinationLabels[values.destination as DestinationType],
+    receiverAddress: isDomestic ? values.domesticAddress : values.internationalAddress,
+    receiverCity: isDomestic ? values.domesticCity : values.internationalCity,
+    receiverState: isDomestic ? values.domesticState : "",
+    receiverCountry: isDomestic ? "" : values.internationalCountry,
+    itemType: itemTypeLabels[values.itemType as ItemType],
+    packageCount: String(Number(values.packageCount)),
+    weightKg: numberText(values.weightKg),
+    packageLength: numberText(values.lengthCm),
+    packageWidth: numberText(values.widthCm),
+    packageHeight: numberText(values.heightCm),
+    declaredValue: numberText(values.declaredValue),
+    description: values.description,
+    pickupDate: values.pickupDate,
+    pickupTime: pickupTimeLabels[values.pickupTime as PickupTime],
+    instructions: values.specialInstructions,
+    consent: values.consent ? "Yes" : "No",
   };
 };
 
-export const submitPickupRequest = (payload: PickupRequestPayload): Promise<void> =>
-  new Promise((resolve) => {
-    window.setTimeout(resolve, 900);
-  });
+export const submitPickupRequest = async (payload: PickupRequestPayload): Promise<void> => {
+  const body = new URLSearchParams();
+  body.append("form-name", PICKUP_FORM_NAME);
+  body.append(PICKUP_HONEYPOT_FIELD, "");
+  body.append("subject", PICKUP_EMAIL_SUBJECT);
+  pickupPayloadFields.forEach((field) => body.append(field, payload[field]));
+
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), SUBMIT_TIMEOUT_MS);
+
+  try {
+    const response = await fetch("/", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString(),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new Error("Pickup request was not accepted.");
+    }
+  } finally {
+    window.clearTimeout(timeout);
+  }
+};

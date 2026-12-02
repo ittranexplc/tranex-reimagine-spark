@@ -45,6 +45,8 @@ const destinationOptions = toOptions(destinationTypes, destinationLabels);
 const itemTypeOptions = toOptions(itemTypes, itemTypeLabels);
 const pickupTimeOptions = toOptions(pickupTimes, pickupTimeLabels);
 
+const customerCare = contactDetails.find((item) => item.title === "Customer Care");
+
 const SIZE_CAPTION_CLASS = "text-xs font-normal text-muted-foreground";
 const CONSENT_TEXT = "I confirm that the details above are correct and agree to be contacted about this pickup.";
 
@@ -64,6 +66,7 @@ const RequestPickup = () => {
 
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState(false);
+  const [sending, setSending] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [pendingFocus, setPendingFocus] = useState<PendingFocus>(null);
 
@@ -109,6 +112,7 @@ const RequestPickup = () => {
   const onValid = async (values: PickupFormValues) => {
     if (sendingRef.current) return;
     sendingRef.current = true;
+    setSending(true);
     setSubmitError(false);
     try {
       await submitPickupRequest(toPickupRequestPayload(values));
@@ -118,6 +122,7 @@ const RequestPickup = () => {
       setSubmitError(true);
     } finally {
       sendingRef.current = false;
+      setSending(false);
     }
   };
 
@@ -135,6 +140,7 @@ const RequestPickup = () => {
     setPendingFocus("first-field");
   };
 
+  const busy = isSubmitting || sending;
   const hasErrors = submitCount > 0 && Object.keys(errors).length > 0;
 
   return (
@@ -191,7 +197,7 @@ const RequestPickup = () => {
                       ref={formRef}
                       noValidate
                       aria-label="Pickup request"
-                      aria-busy={isSubmitting}
+                      aria-busy={busy}
                       onSubmit={form.handleSubmit(onValid, onInvalid)}
                       className="space-y-6"
                     >
@@ -448,6 +454,26 @@ const RequestPickup = () => {
                         <ConsentField label={CONSENT_TEXT} className="md:col-span-2" />
                       </FormSection>
 
+                      {submitError && (
+                        <p
+                          role="alert"
+                          className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm font-medium text-destructive"
+                        >
+                          We could not send your request. Please try again, or call Customer Care on{" "}
+                          {customerCare?.link ? (
+                            <a
+                              href={customerCare.link}
+                              className="whitespace-nowrap underline underline-offset-2 hover:text-foreground"
+                            >
+                              {customerCare.info}
+                            </a>
+                          ) : (
+                            <span className="whitespace-nowrap">{customerCare?.info}</span>
+                          )}
+                          .
+                        </p>
+                      )}
+
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="text-sm">
                           {hasErrors && (
@@ -455,18 +481,13 @@ const RequestPickup = () => {
                               Your request has not been sent. Please correct the highlighted fields above.
                             </p>
                           )}
-                          {submitError && (
-                            <p role="alert" className="font-medium text-destructive">
-                              Sorry, your request could not be sent. Please try again or call Customer Care.
-                            </p>
-                          )}
                         </div>
                         <Button
                           type="submit"
-                          disabled={isSubmitting}
+                          disabled={busy}
                           className="h-12 w-full shrink-0 rounded-lg bg-secondary px-8 text-base font-semibold text-secondary-foreground hover:bg-orange-dark sm:w-auto"
                         >
-                          {isSubmitting ? (
+                          {busy ? (
                             <>
                               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                               Submitting…
